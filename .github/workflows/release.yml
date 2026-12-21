@@ -24,54 +24,6 @@ env:
   CACHYOS_TAG: ${{ github.event.inputs.cachyos_tag }}
 
 jobs:
-  build-decoration-fix:
-    runs-on: ubuntu-latest
-    # Optional: without it build.sh ships CachyOS' stock winewayland.so, which
-    # works but gets no server-side decorations on compositors that offer
-    # xdg-decoration v1 only (KWin, niri), so Wine draws its own title bar.
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-      - name: Restore cached winewayland.so
-        # Inputs are fixed: the CachyOS tag (which pins the wine commit and
-        # SDK image), the script and the patch. On a hit the build is skipped.
-        # Bump the "v2" to force a rebuild.
-        id: deco-cache
-        uses: actions/cache@v4
-        with:
-          path: build/decoration-fix
-          key: decoration-fix-v2-${{ env.CACHYOS_TAG }}-${{ hashFiles('scripts/fix-wayland-decoration.sh', 'patches/*.patch') }}
-      - name: Free disk space
-        if: steps.deco-cache.outputs.cache-hit != 'true'
-        uses: jlumbroso/free-disk-space@main
-        with:
-          preinstalled-runtimes: true
-          large-packages: false
-      - name: Build fixed winewayland.so
-        if: steps.deco-cache.outputs.cache-hit != 'true'
-        # The full configure/make output is far too large for the Actions
-        # log viewer, so keep it in a file and only echo milestones and
-        # errors live. The full log is uploaded as an artifact below.
-        shell: bash
-        run: |
-          mkdir -p build
-          ./scripts/fix-wayland-decoration.sh 2>&1 \
-            | tee build/decoration-fix.log \
-            | { grep --line-buffered -E '^(Cloning|Fetching|Wine|SDK image|Applied|Building|Fixed|NEEDED|configure:|warning:)|[0-9]+[-:] .*zxdg_decoration|version < 2|error:|Error [0-9]+' || true; }
-      - name: Show end of build log on failure
-        if: failure()
-        run: tail -n 300 build/decoration-fix.log
-      - name: Upload full build log
-        if: always() && steps.deco-cache.outputs.cache-hit != 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: decoration-fix-log
-          path: build/decoration-fix.log
-      - uses: actions/upload-artifact@v4
-        with:
-          name: decoration-fix
-          path: build/decoration-fix/
-
   build-winegdk:
     runs-on: ubuntu-latest
     steps:
@@ -119,7 +71,7 @@ jobs:
           path: build/xodus-xgameruntime/
 
   package:
-    needs: [build-decoration-fix, build-winegdk, build-xodus-xgameruntime]
+    needs: [build-winegdk, build-xodus-xgameruntime]
     runs-on: ubuntu-latest
     # The overlays are the same for both CachyOS builds (the dlls are
     # generic x86-64, and both builds share one wine source tree), so only
@@ -131,12 +83,6 @@ jobs:
       CACHYOS_ARCH: ${{ matrix.arch }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        # Missing when the optional decoration fix failed.
-        continue-on-error: true
-        with:
-          name: decoration-fix
-          path: build/decoration-fix
       - uses: actions/download-artifact@v4
         with:
           name: winegdk-dlls

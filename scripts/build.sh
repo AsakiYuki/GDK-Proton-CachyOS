@@ -1,16 +1,14 @@
 #!/bin/bash
 # Assembles the final GDK-Proton-CachyOS package:
-#   stock Proton-CachyOS release + patched winewayland.so (Wayland decoration
-#   fix, see scripts/fix-wayland-decoration.sh) + WineGDK component dlls
+#   stock Proton-CachyOS release + WineGDK component dlls
 #   (see scripts/collect-winegdk-dlls.sh) + Xodus' xgameruntime as
 #   xgameruntime.dll.threading (see scripts/build-xodus-xgameruntime.sh) +
 #   small mingw-w64 runtime dlls (openssl/curl/zlib/... for Minecraft
 #   Bedrock's online functionality).
 #
-# Expects build/decoration-fix/, build/winegdk-dlls/ and
-# build/xodus-xgameruntime/ to already be populated (either by CI
-# downloading those job artifacts, or by running the three scripts above
-# locally first).
+# Expects build/winegdk-dlls/ and build/xodus-xgameruntime/ to already be
+# populated (either by CI downloading those job artifacts, or by running the
+# two scripts above locally first).
 #
 # Environment:
 #   CACHYOS_TAG   Proton-CachyOS release tag (default cachyos-11.0-20261015-slr)
@@ -96,7 +94,6 @@ grep -q "\"${PKG_NAME}\"" "$PKG_DIR/compatibilitytool.vdf" \
     || { echo "could not rename the tool in compatibilitytool.vdf" >&2; exit 1; }
 
 DEST="$PKG_DIR/files/lib/wine/x86_64-windows"
-DEST_UNIX="$PKG_DIR/files/lib/wine/x86_64-unix"
 
 [ -n "$(ls -A build/winegdk-dlls 2>/dev/null)" ] \
     || echo "warning: build/winegdk-dlls is empty - package will be missing GDK component dlls (xgameruntime etc.)" >&2
@@ -122,12 +119,6 @@ for src in build/extra/*.dll build/winegdk-dlls/* \
     fi
 done
 shopt -u nullglob
-
-if [ -f build/decoration-fix/winewayland.so ]; then
-    cp -f build/decoration-fix/winewayland.so "$DEST_UNIX/winewayland.so"
-else
-    echo "warning: build/decoration-fix is incomplete - shipping stock (unfixed) winewayland.so" >&2
-fi
 
 # Existing prefixes get a wineboot update when wine.inf is newer than them.
 touch "$PKG_DIR/files/share/wine/wine.inf"

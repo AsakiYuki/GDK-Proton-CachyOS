@@ -11,8 +11,6 @@ Proton-CachyOS release with these additions:
   Microsoft binary ships.
 - **Online support:** mingw-w64 runtime dlls (OpenSSL, curl as `XCurl.dll`,
   nghttp2/3, ngtcp2 and others) for Minecraft's online features.
-- **Wayland window borders:** a rebuilt `winewayland.so`, so KDE, GNOME and
-  niri draw the window decorations instead of Wine's own title bar.
 - **Default prefix:** Proton-CachyOS exits when `files/share/default_pfx` is
   missing. This build recreates it instead.
 
@@ -72,20 +70,17 @@ Actions tab with `workflow_dispatch`. It takes two inputs:
 
 | Job | Script | Output |
 | --- | --- | --- |
-| `build-decoration-fix` | `scripts/fix-wayland-decoration.sh` | `winewayland.so` |
 | `build-winegdk` | `scripts/collect-winegdk-dlls.sh` | WineGDK dlls |
 | `build-xodus-xgameruntime` | `scripts/build-xodus-xgameruntime.sh` | `xgameruntime.dll.threading` |
 | `package` (once per arch) | `scripts/build.sh` | `GDK-Proton-<tag>-<arch>.tar.gz` |
 | `release` | none | GitHub release `GDK-Proton-<tag>` |
 
-The first three jobs are cached on their script, the decoration job on its
-patch as well, and they are shared by both arches.
+The first two jobs are cached on their script and shared by both arches.
 
-The same steps can be run locally. First run these three scripts, in any
+The same steps can be run locally. First run these two scripts, in any
 order:
 
 ```sh
-scripts/fix-wayland-decoration.sh    # needs docker or podman (DOCKER=podman)
 scripts/collect-winegdk-dlls.sh
 scripts/build-xodus-xgameruntime.sh  # needs a recent mingw-w64 toolchain
 ```
@@ -135,26 +130,6 @@ uses both:
 
 Once Xodus implements XUser and the rest of the GDK, its xgameruntime can
 replace WineGDK's.
-
-### Wayland window decorations
-
-Server-side decorations come from the `zxdg_decoration_manager_v1` protocol.
-Proton-CachyOS' `winewayland` ignores that protocol below version 2, but KWin,
-niri and other Smithay-based compositors only offer version 1. So Wine falls
-back to drawing its own bare title bar
-([proton-ge-custom#955](https://github.com/GloriousEggroll/proton-ge-custom/issues/955)).
-`patches/winewayland-xdg-decoration-v1.patch` makes it bind the version the
-compositor offers, up to 2.
-
-A Wine driver's unix side must match the release's `win32u` exactly, so
-`fix-wayland-decoration.sh` rebuilds only `winewayland.so`. It builds from:
-
-- the `wine-cachyos` commit the release tag pins;
-- inside the Steam Runtime SDK image named by the tag's `Makefile.in`;
-- against the same `libxkbcommon` Proton ships.
-
-The script stops if the patch no longer applies. In CI this job is optional:
-if it fails, the package ships CachyOS' stock `winewayland.so`.
 
 ### Proton script patches
 

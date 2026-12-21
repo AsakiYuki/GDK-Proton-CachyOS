@@ -24,6 +24,18 @@ permissions:
   contents: write
 
 jobs:
+  # GitHub turns schedules off after 60 days without repo activity; enabling
+  # the workflow again restarts that clock. Its own job, so that a failure
+  # shows up but does not block a release.
+  keepalive:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/enable"
+
   check:
     runs-on: ubuntu-latest
     # Empty when there is nothing to build; all other jobs are skipped then.

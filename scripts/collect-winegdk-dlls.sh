@@ -27,8 +27,8 @@ ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 OUT_DIR="$ROOT_DIR/build/winegdk-dlls"
 WORK_DIR="$ROOT_DIR/build/winegdk-src"
 
-WINEGDK_URL="https://github.com/Wyze3306/BedrockOnLinux/releases/download/winegdk-75637b674e1f-e5b3763a6037/winegdk-prefix-75637b674e1f-e5b3763a6037.tar.gz"
-WINEGDK_SHA256="7c590b712430d67760c97258b8310d34e29a7293b2e05852bde866d1655eb994"
+WINEGDK_URL="https://github.com/Wyze3306/BedrockOnLinux/releases/download/files/winegdk-prefix-75637b674e1f-a55a60011f72-stripped.tar.gz"
+WINEGDK_SHA256="790b8edec17478169e7b749ab339fb88e52ad06b38cdd0827df2ac0687c71f49"
 WINEGDK_DIR="prefix/lib/wine/x86_64-windows"
 
 names=(

@@ -21,7 +21,7 @@ set -euo pipefail
 
 # Pinned so a given script hash always builds the same dll (CI caches on it).
 XODUS_REPO="https://github.com/xodus-gaming/xgameruntime.git"
-XODUS_COMMIT="642e41c7617310c5d1b39d4e525b01ecae261f9e"
+XODUS_COMMIT="be461f11f0602a8659e33efe7e2e098a1dda4d42"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"

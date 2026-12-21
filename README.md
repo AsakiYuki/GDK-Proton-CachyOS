@@ -61,8 +61,12 @@ account in-game.
 
 ## Building
 
-The release workflow is `.github/workflows/release.yml`. Start it from the
-Actions tab with `workflow_dispatch`. It takes two inputs:
+The release workflow is `.github/workflows/release.yml`. Every 6 hours it
+checks for a new stable Proton-CachyOS release and, if this repo has no
+release for it yet, builds and publishes one for both arches.
+
+It can also be started from the Actions tab with `workflow_dispatch`, which
+always builds. That takes two inputs:
 
 - `cachyos_tag`: the Proton-CachyOS release to base the build on, for example
   `cachyos-11.0-20261015-slr`.
@@ -70,12 +74,13 @@ Actions tab with `workflow_dispatch`. It takes two inputs:
 
 | Job | Script | Output |
 | --- | --- | --- |
+| `check` | `scripts/check-cachyos-update.sh` | the tag to build, if any |
 | `build-winegdk` | `scripts/collect-winegdk-dlls.sh` | WineGDK dlls |
 | `build-xodus-xgameruntime` | `scripts/build-xodus-xgameruntime.sh` | `xgameruntime.dll.threading` |
 | `package` (once per arch) | `scripts/build.sh` | `GDK-Proton-<tag>-<arch>.tar.gz` |
 | `release` | none | GitHub release `GDK-Proton-<tag>` |
 
-The first two jobs are cached on their script and shared by both arches.
+The two dll jobs are cached on their script and shared by both arches.
 
 The same steps can be run locally. First run these two scripts, in any
 order:

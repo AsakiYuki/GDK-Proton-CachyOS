@@ -1,6 +1,9 @@
 name: Build and release GDK-Proton-CachyOS
 
 on:
+  # Build new Proton-CachyOS releases on their own (see the check job).
+  schedule:
+    - cron: "17 */6 * * *"
   workflow_dispatch:
     inputs:
       cachyos_tag:
@@ -20,11 +23,27 @@ on:
 permissions:
   contents: write
 
-env:
-  CACHYOS_TAG: ${{ github.event.inputs.cachyos_tag }}
-
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    # Empty when there is nothing to build; all other jobs are skipped then.
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pick the Proton-CachyOS tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ github.event.inputs.cachyos_tag }}
+        # A manual run builds the tag it was given, released already or not.
+        run: |
+          tag="${INPUT_TAG:-$(./scripts/check-cachyos-update.sh)}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
   build-winegdk:
+    needs: check
+    if: needs.check.outputs.tag != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -45,6 +64,8 @@ jobs:
           path: build/winegdk-dlls/
 
   build-xodus-xgameruntime:
+    needs: check
+    if: needs.check.outputs.tag != ''
     runs-on: ubuntu-latest
     # Xodus' code needs C23 (thread_local in C) and newer WinRT headers than
     # Ubuntu's mingw-w64 has; Fedora's mingw toolchain builds it as is.
@@ -71,15 +92,16 @@ jobs:
           path: build/xodus-xgameruntime/
 
   package:
-    needs: [build-winegdk, build-xodus-xgameruntime]
+    needs: [check, build-winegdk, build-xodus-xgameruntime]
     runs-on: ubuntu-latest
     # The overlays are the same for both CachyOS builds (the dlls are
     # generic x86-64, and both builds share one wine source tree), so only
     # the base tarball differs per arch.
     strategy:
       matrix:
-        arch: ${{ fromJSON(github.event.inputs.cachyos_arch == 'both' && '["x86_64","x86_64_v3"]' || format('["{0}"]', github.event.inputs.cachyos_arch)) }}
+        arch: ${{ fromJSON((github.event.inputs.cachyos_arch || 'both') == 'both' && '["x86_64","x86_64_v3"]' || format('["{0}"]', github.event.inputs.cachyos_arch)) }}
     env:
+      CACHYOS_TAG: ${{ needs.check.outputs.tag }}
       CACHYOS_ARCH: ${{ matrix.arch }}
     steps:
       - uses: actions/checkout@v4
@@ -102,8 +124,10 @@ jobs:
           retention-days: 1
 
   release:
-    needs: package
+    needs: [check, package]
     runs-on: ubuntu-latest
+    env:
+      CACHYOS_TAG: ${{ needs.check.outputs.tag }}
     steps:
       - uses: actions/download-artifact@v4
         with:

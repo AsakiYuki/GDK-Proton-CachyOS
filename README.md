@@ -23,6 +23,9 @@ Each [release](../../releases) has two archives:
 | `GDK-Proton-<tag>-x86_64.tar.gz` | Any x86-64 CPU |
 | `GDK-Proton-<tag>-x86_64_v3.tar.gz` | CPUs with AVX2 (Intel Haswell, AMD Zen 1 or newer) |
 
+Releases also have a `.sha256` file for each archive (from December 2026 on).
+Check a download with `sha256sum -c <archive>.sha256`.
+
 ### Steam
 
 Extract the archive into `~/.steam/root/compatibilitytools.d/` and restart
@@ -32,11 +35,25 @@ Proton-CachyOS.
 
 ### BedrockOnLinux
 
-[BedrockOnLinux](https://github.com/Wyze3306/BedrockOnLinux) downloads
-GDK-Proton itself. To use this fork, set `GDK_PROTON_REPO` in
-`bol/config.py` to `AsakiYuki/GDK-Proton-CachyOS`. Then make its downloader pick the
-`-x86_64.tar.gz` or `-x86_64_v3.tar.gz` asset, because a release has two
-archives.
+[BedrockOnLinux](https://github.com/Wyze3306/BedrockOnLinux) plays with its
+own engine by default and has no setting for another Proton yet. It can be
+pointed at this one by hand (tested with BedrockOnLinux 3.0.2):
+
+1. Set Minecraft up in BedrockOnLinux once, then close it.
+2. In `~/.local/share/bedrock-on-linux/settings.json`, set these two keys to
+   the archive you want. `proton_source` must not stay `"winegdk"`, or the
+   launcher ignores `proton_url` and removes it.
+
+   ```json
+   "proton_source": "custom",
+   "proton_url": "https://github.com/AsakiYuki/GDK-Proton-CachyOS/releases/download/<release>/GDK-Proton-<tag>-x86_64.tar.gz"
+   ```
+
+3. Run `bedrock-on-linux setup`.
+
+The launcher stays on that release: to update, change the URL and run `setup`
+again. To go back to its own engine, remove `proton_url`, set `proton_source`
+to `"winegdk"` and run `setup`.
 
 ## Minecraft online
 

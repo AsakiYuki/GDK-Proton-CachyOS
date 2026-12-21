@@ -145,9 +145,13 @@ jobs:
         with:
           pattern: package-*
           merge-multiple: true
+      - name: Write checksums
+        run: for f in GDK-Proton-*.tar.gz; do sha256sum "$f" > "$f.sha256"; done
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: GDK-Proton-${{ env.CACHYOS_TAG }}-${{ github.run_number }}
           name: GDK-Proton-${{ env.CACHYOS_TAG }}
-          files: GDK-Proton-*.tar.gz
+          files: |
+            GDK-Proton-*.tar.gz
+            GDK-Proton-*.tar.gz.sha256

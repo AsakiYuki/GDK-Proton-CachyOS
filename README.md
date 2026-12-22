@@ -155,7 +155,7 @@ replace WineGDK's.
 
 ### Proton script patches
 
-`patch_proton.sh` makes two changes to the `proton` script, and running it
+`patch_proton.sh` makes four changes to the `proton` script, and running it
 again changes nothing:
 
 - During prefix setup, it copies the extra dlls into each prefix's
@@ -163,6 +163,10 @@ again changes nothing:
   [LukasPAH/GDK-Proton-Custom](https://github.com/LukasPAH/GDK-Proton-Custom).
 - When `default_pfx` is missing, it creates it with `wineboot`, as GE-Proton
   does, instead of exiting.
+- When `VKD3D_FRAME_RATE` caps the frame rate, it presents with FIFO (vsync)
+  and 2 frames of latency. `PROTON_ALLOW_TEARING=1` turns this off.
+- It lets Wine update new prefixes on their first launch, which registers the
+  WinRT classes the added dlls bring. That launch takes a little longer.
 
 ## Credits
 

@@ -18,6 +18,10 @@
 #    misses a vblank on every CPU spike of the game). An
 #    explicit VKD3D_SWAPCHAIN_PRESENT_MODE or VKD3D_SWAPCHAIN_LATENCY_FRAMES
 #    wins; PROTON_ALLOW_TEARING=1 turns all of it off.
+# 4. Let Wine update new prefixes on first launch. Proton marks them as up to
+#    date with wine.inf, but default_pfx' registry comes from the stock dlls
+#    and lacks the WinRT classes ours add (JsonArray, CoreWindow, ...), so
+#    activating those fails with REGDB_E_CLASSNOTREG.
 #
 # Usage: patch_proton.sh <path to the proton script>
 
@@ -106,6 +110,14 @@ if CREATE not in text:
     if MISSING not in text:
         sys.exit(f"error: no default prefix check in {path} - Proton's script changed")
     text = text.replace(MISSING, CREATE)
+
+STAMP = "            update_timestamp.write(str(mtime))\n"
+NO_STAMP = '            update_timestamp.write("0")  # GDK-Proton: register our dlls\n'
+
+if NO_STAMP not in text:
+    if STAMP not in text:
+        sys.exit(f"error: no .update-timestamp write in {path} - Proton's script changed")
+    text = text.replace(STAMP, NO_STAMP)
 
 with open(path, "w") as f:
     f.write(text)

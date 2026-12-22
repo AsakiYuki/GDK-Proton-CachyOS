@@ -120,7 +120,8 @@ for src in build/extra/*.dll build/winegdk-dlls/* \
 done
 shopt -u nullglob
 
-# Existing prefixes get a wineboot update when wine.inf is newer than them.
+# Existing prefixes get a wineboot update when wine.inf's mtime changes (new
+# ones always do, see patch_proton.sh).
 touch "$PKG_DIR/files/share/wine/wine.inf"
 
 # Name the tree rather than ".", so the archive has no bare "./" entry
